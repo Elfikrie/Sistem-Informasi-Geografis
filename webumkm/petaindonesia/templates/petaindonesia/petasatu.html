@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Indonesia</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #0f766e, #0e7490);
+            color: #fff;
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,.2);
+        }
+        header h1 { font-size: 1.4rem; }
+        header p { font-size: .85rem; opacity: .85; }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-left: 18px;
+            font-size: .95rem;
+            padding-bottom: 3px;
+            border-bottom: 2px solid transparent;
+        }
+        nav a:hover, nav a.active { border-bottom-color: #fff; }
+
+        /* Konten utama */
+        main {
+            flex: 1;
+            display: flex;
+            gap: 16px;
+            padding: 16px 28px;
+        }
+
+        /* Sidebar */
+        aside {
+            width: 280px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.1);
+            overflow-y: auto;
+            max-height: 640px;
+        }
+        aside h2 { font-size: 1.05rem; margin-bottom: 4px; }
+        aside .sub { font-size: .8rem; color: #64748b; margin-bottom: 12px; }
+        .kota {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all .15s;
+        }
+        .kota:hover { background: #ccfbf1; border-color: #0f766e; }
+        .kota strong { display: block; font-size: .95rem; }
+        .kota span { font-size: .78rem; color: #64748b; }
+
+        /* Area peta */
+        .map-wrap {
+            flex: 1;
+            background: #fff;
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.1);
+            display: flex;
+            flex-direction: column;
+        }
+        #map { height: 600px; border-radius: 8px; }
+        .statusbar {
+            margin-top: 8px;
+            font-size: .82rem;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 14px;
+            font-size: .82rem;
+            color: #64748b;
+            background: #e2e8f0;
+        }
+
+        @media (max-width: 800px) {
+            main { flex-direction: column; padding: 12px; }
+            aside { width: 100%; max-height: 220px; }
+            #map { height: 450px; }
+            header { flex-direction: column; align-items: flex-start; gap: 8px; }
+            nav a { margin: 0 14px 0 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>🗺️ WebGIS Peta Indonesia</h1>
+            <p>Praktikum Sistem Informasi Geografis</p>
+        </div>
+        <nav>
+            <a href="/" >Beranda</a>
+            <a href="/petasatu/" class="active">Peta Satu</a>
+            <a href="/petadua/">Peta Dua</a>
+        </nav>
+    </header>
+
+    <main>
+        <aside>
+            <h2>Daftar Lokasi</h2>
+            <p class="sub">Klik untuk menuju lokasi di peta</p>
+            <div id="daftar-kota"></div>
+        </aside>
+
+        <section class="map-wrap">
+            <div id="map"></div>
+            <div class="statusbar">
+                <span id="koordinat">Arahkan kursor ke peta</span>
+                <span id="zoom-info">Zoom: 5</span>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        &copy; 2026 WebGIS UMKM &middot; Dibuat dengan Django &amp; Leaflet
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // Peta berpusat di Indonesia
+        var map = L.map('map').setView([-2.5, 118], 5);
+
+        // Pilihan layer dasar
+        var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        var satelit = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri'
+        });
+
+        L.control.layers({ "Peta Jalan (OSM)": osm, "Citra Satelit": satelit }).addTo(map);
+        L.control.scale({ imperial: false }).addTo(map);
+
+        // Data lokasi
+        var lokasi = [
+            { nama: "Jakarta",   info: "Ibu kota negara",      lat: -6.2088, lng: 106.8456 },
+            { nama: "Surabaya",  info: "Jawa Timur",           lat: -7.2575, lng: 112.7521 },
+            { nama: "Medan",     info: "Sumatera Utara",       lat:  3.5952, lng:  98.6722 },
+            { nama: "Makassar",  info: "Sulawesi Selatan",     lat: -5.1477, lng: 119.4327 },
+            { nama: "Denpasar",  info: "Bali",                 lat: -8.6705, lng: 115.2126 },
+            { nama: "Jayapura",  info: "Papua",                lat: -2.5337, lng: 140.7181 }
+        ];
+
+        var daftar = document.getElementById('daftar-kota');
+
+        lokasi.forEach(function (k) {
+            var marker = L.marker([k.lat, k.lng]).addTo(map)
+                .bindPopup("<b>" + k.nama + "</b><br>" + k.info);
+
+            var item = document.createElement('div');
+            item.className = 'kota';
+            item.innerHTML = "<strong>" + k.nama + "</strong><span>" + k.info + "</span>";
+            item.onclick = function () {
+                map.flyTo([k.lat, k.lng], 10);
+                marker.openPopup();
+            };
+            daftar.appendChild(item);
+        });
+
+        // Info koordinat kursor & zoom
+        map.on('mousemove', function (e) {
+            document.getElementById('koordinat').textContent =
+                "Lat: " + e.latlng.lat.toFixed(5) + " | Lng: " + e.latlng.lng.toFixed(5);
+        });
+        map.on('zoomend', function () {
+            document.getElementById('zoom-info').textContent = "Zoom: " + map.getZoom();
+        });
+    </script>
+</body>
+</html>

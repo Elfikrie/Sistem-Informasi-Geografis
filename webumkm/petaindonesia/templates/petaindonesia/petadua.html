@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Dua - Objek Geometri</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #0f766e, #0e7490);
+            color: #fff;
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,.2);
+        }
+        header h1 { font-size: 1.4rem; }
+        header p { font-size: .85rem; opacity: .85; }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-left: 18px;
+            font-size: .95rem;
+            padding-bottom: 3px;
+            border-bottom: 2px solid transparent;
+        }
+        nav a:hover, nav a.active { border-bottom-color: #fff; }
+
+        /* Konten utama */
+        main {
+            flex: 1;
+            display: flex;
+            gap: 16px;
+            padding: 16px 28px;
+        }
+
+        /* Sidebar */
+        aside {
+            width: 290px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.1);
+            align-self: flex-start;
+        }
+        aside h2 { font-size: 1.05rem; margin-bottom: 4px; }
+        aside .sub { font-size: .8rem; color: #64748b; margin-bottom: 12px; }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all .15s;
+        }
+        .layer-item:hover { background: #ccfbf1; border-color: #0f766e; }
+        .layer-item input { accent-color: #0f766e; width: 16px; height: 16px; }
+        .layer-item .ikon {
+            width: 22px; height: 22px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .ikon.marker  { background: #2563eb; border-radius: 50% 50% 50% 0; transform: rotate(-45deg) scale(.8); }
+        .ikon.circle  { background: rgba(240,51,51,.5); border: 2px solid red; border-radius: 50%; }
+        .ikon.polygon { background: rgba(37,99,235,.35); border: 2px solid #2563eb; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+        .ikon.popup   { background: #fff; border: 2px solid #64748b; border-radius: 6px; }
+        .layer-item strong { display: block; font-size: .92rem; }
+        .layer-item span.ket { font-size: .76rem; color: #64748b; }
+
+        .btn-reset {
+            width: 100%;
+            margin-top: 6px;
+            padding: 10px;
+            background: #0f766e;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: .9rem;
+            cursor: pointer;
+        }
+        .btn-reset:hover { background: #115e59; }
+
+        .catatan {
+            margin-top: 14px;
+            font-size: .78rem;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 10px;
+            line-height: 1.5;
+        }
+
+        /* Area peta */
+        .map-wrap {
+            flex: 1;
+            background: #fff;
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.1);
+            display: flex;
+            flex-direction: column;
+        }
+        #map { height: 600px; border-radius: 8px; }
+        .statusbar {
+            margin-top: 8px;
+            font-size: .82rem;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 14px;
+            font-size: .82rem;
+            color: #64748b;
+            background: #e2e8f0;
+        }
+
+        @media (max-width: 800px) {
+            main { flex-direction: column; padding: 12px; }
+            aside { width: 100%; }
+            #map { height: 450px; }
+            header { flex-direction: column; align-items: flex-start; gap: 8px; }
+            nav a { margin: 0 14px 0 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>🗺️ WebGIS Peta Indonesia</h1>
+            <p>Objek Geometri: Marker, Lingkaran, Poligon &amp; Popup</p>
+        </div>
+        <nav>
+            <a href="/">Beranda</a>
+            <a href="/petasatu/">Peta Satu</a>
+            <a href="/petadua/" class="active">Peta Dua</a>
+        </nav>
+    </header>
+
+    <main>
+        <aside>
+            <h2>Kontrol Layer</h2>
+            <p class="sub">Centang untuk menampilkan atau menyembunyikan objek</p>
+
+            <label class="layer-item">
+                <input type="checkbox" id="chk-marker" checked>
+                <span class="ikon marker"></span>
+                <div><strong>Marker</strong><span class="ket">Titik Monas</span></div>
+            </label>
+
+            <label class="layer-item">
+                <input type="checkbox" id="chk-circle" checked>
+                <span class="ikon circle"></span>
+                <div><strong>Lingkaran</strong><span class="ket">Radius 1,5 km Bundaran HI</span></div>
+            </label>
+
+            <label class="layer-item">
+                <input type="checkbox" id="chk-polygon" checked>
+                <span class="ikon polygon"></span>
+                <div><strong>Poligon</strong><span class="ket">Area contoh kawasan Senayan</span></div>
+            </label>
+
+            <label class="layer-item">
+                <input type="checkbox" id="chk-popup" checked>
+                <span class="ikon popup"></span>
+                <div><strong>Popup mandiri</strong><span class="ket">Informasi di atas peta</span></div>
+            </label>
+
+            <button class="btn-reset" id="btn-reset">Kembali ke tampilan awal</button>
+
+            <p class="catatan">
+                💡 Klik di mana saja pada peta untuk melihat koordinatnya.
+                Posisi objek bersifat ilustrasi untuk keperluan praktikum.
+            </p>
+        </aside>
+
+        <section class="map-wrap">
+            <div id="map"></div>
+            <div class="statusbar">
+                <span id="koordinat">Arahkan kursor ke peta</span>
+                <span id="zoom-info">Zoom: 12</span>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        &copy; 2026 WebGIS UMKM &middot; Dibuat dengan Django &amp; Leaflet
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        var pusatAwal = [-6.2000, 106.8300];
+        var zoomAwal = 12;
+
+        var map = L.map('map').setView(pusatAwal, zoomAwal);
+
+        // Layer dasar
+        var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        var satelit = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri'
+        });
+
+        L.control.layers({ "Peta Jalan (OSM)": osm, "Citra Satelit": satelit }).addTo(map);
+        L.control.scale({ imperial: false }).addTo(map);
+
+        // Marker
+        var marker = L.marker([-6.1754, 106.8272])
+            .bindPopup("<b>Monumen Nasional (Monas)</b><br>Jakarta Pusat");
+
+        // Lingkaran
+        var circle = L.circle([-6.1951, 106.8230], {
+            color: 'red',
+            fillColor: '#f03',
+            fillOpacity: 0.5,
+            radius: 1500
+        }).bindPopup("Lingkaran radius 1,5 km di sekitar Bundaran HI");
+
+        // Poligon
+        var polygon = L.polygon([
+            [-6.2150, 106.7950],
+            [-6.2150, 106.8100],
+            [-6.2300, 106.8100],
+            [-6.2300, 106.7950]
+        ], {
+            color: '#2563eb',
+            fillColor: '#3b82f6',
+            fillOpacity: 0.35
+        }).bindPopup("Poligon contoh area kawasan Senayan");
+
+        // Popup mandiri
+        var popup = L.popup({ closeOnClick: false, autoClose: false })
+            .setLatLng([-6.1600, 106.8400])
+            .setContent("<b>Halo!</b><br>Ini adalah popup mandiri.");
+
+        // Tambahkan ke peta
+        marker.addTo(map);
+        circle.addTo(map);
+        polygon.addTo(map);
+        popup.openOn(map);
+
+        // Fungsi toggle layer
+        function toggleLayer(id, layer) {
+            document.getElementById(id).addEventListener('change', function (e) {
+                if (e.target.checked) { map.addLayer(layer); }
+                else { map.removeLayer(layer); }
+            });
+        }
+        toggleLayer('chk-marker', marker);
+        toggleLayer('chk-circle', circle);
+        toggleLayer('chk-polygon', polygon);
+
+        // Popup mandiri dikelola terpisah
+        document.getElementById('chk-popup').addEventListener('change', function (e) {
+            if (e.target.checked) { popup.openOn(map); }
+            else { map.closePopup(popup); }
+        });
+
+        // Tombol reset tampilan
+        document.getElementById('btn-reset').addEventListener('click', function () {
+            map.flyTo(pusatAwal, zoomAwal);
+        });
+
+        // Klik peta: tampilkan koordinat
+        var popupKlik = L.popup();
+        map.on('click', function (e) {
+            popupKlik
+                .setLatLng(e.latlng)
+                .setContent("Koordinat:<br><b>" + e.latlng.lat.toFixed(5) + ", " + e.latlng.lng.toFixed(5) + "</b>")
+                .openOn(map);
+        });
+
+        // Status bar
+        map.on('mousemove', function (e) {
+            document.getElementById('koordinat').textContent =
+                "Lat: " + e.latlng.lat.toFixed(5) + " | Lng: " + e.latlng.lng.toFixed(5);
+        });
+        map.on('zoomend', function () {
+            document.getElementById('zoom-info').textContent = "Zoom: " + map.getZoom();
+        });
+    </script>
+</body>
+</html>

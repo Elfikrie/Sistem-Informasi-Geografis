@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gempa Bumi Terkini - WebGIS</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        :root { --navy: #12304a; --blue: #0d6b91; --orange: #f2a23a; --bg: #f2f6f8; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; color: #173042; background: var(--bg); }
+        header { padding: 18px 24px; color: white; background: linear-gradient(110deg, var(--navy), var(--blue)); }
+        header h1, a { margin: 0 0 4px; font-size: 24px; color: white; text-decoration: none; }
+        header p { margin: 0; opacity: .9; }
+        main { display: grid; grid-template-columns: 360px 1fr; min-height: calc(100vh - 92px); }
+        aside { padding: 14px; overflow-y: auto; max-height: calc(100vh - 92px); background: white; }
+        #map { min-height: 650px; }
+        .gempa { padding: 12px; margin-bottom: 10px; border: 1px solid #d9e4e9; border-left: 5px solid var(--orange); border-radius: 8px; background: #fff; cursor: pointer; }
+        .gempa:hover { background: #f0f8fb; }
+        .gempa strong { display: block; margin-bottom: 4px; }
+        .gempa small { color: #536875; line-height: 1.45; }
+        .mag { display: inline-block; padding: 3px 6px; margin-right: 6px; border-radius: 4px; color: white; background: #e86b35; font-weight: bold; }
+        .empty, .error { padding: 14px; border-radius: 8px; background: #fff3cd; color: #664d03; }
+        @media (max-width: 800px) { main { display: block; } aside { max-height: none; } #map { min-height: 520px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/">Home</a>
+        <h1>15 Gempa Terkini (M 5.0+)</h1>
+        <p>Data terbuka BMKG - diperbarui setiap kali halaman dimuat</p>
+    </header>
+    <main>
+        <aside>
+            {% if error %}<div class="error">{{ error }}</div>{% endif %}
+            {% if not gempa and not error %}<div class="empty">Belum ada data gempa.</div>{% endif %}
+            {% for item in gempa %}
+            <article class="gempa" data-index="{{ forloop.counter0 }}">
+                <strong><span class="mag">{{ item.magnitude }}</span>{{ item.wilayah }}</strong>
+                <small>{{ item.tanggal }} {{ item.jam }} WIB<br>{{ item.kedalaman }} - {{ item.lintang }}, {{ item.bujur }}</small>
+            </article>
+            {% endfor %}
+        </aside>
+        <div id="map"></div>
+    </main>
+
+    {{ gempa|json_script:"gempa-data" }}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const gempa = JSON.parse(document.getElementById('gempa-data').textContent);
+        const map = L.map('map').setView([-2.5, 118], 5);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 18,
+            attribution: 'Tiles &copy; Esri'
+        }).addTo(map);
+
+        const markers = [];
+        gempa.forEach((item, index) => {
+            if (item.latitude === null || item.longitude === null) return;
+            const popup = `<b>${item.wilayah}</b><br>Magnitudo: ${item.magnitude}<br>` +
+                `Kedalaman: ${item.kedalaman}<br>${item.tanggal} ${item.jam}<br>` +
+                `Potensi: ${item.potensi || '-'}<br>Dirasakan: ${item.dirasakan || '-'}`;
+            const marker = L.circleMarker([item.latitude, item.longitude], {
+                radius: Math.max(6, Math.min(18, Number(item.magnitude) * 2)),
+                color: '#9b2c2c', fillColor: '#f28c28', fillOpacity: .75, weight: 1
+            }).addTo(map).bindPopup(popup);
+            markers[index] = marker;
+        });
+        document.querySelectorAll('.gempa').forEach(card => card.addEventListener('click', () => {
+            const marker = markers[card.dataset.index];
+            if (marker) { map.setView(marker.getLatLng(), 7); marker.openPopup(); }
+        }));
+    </script>
+</body>
+</html>

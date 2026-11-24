@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selamat Datang - WebGIS Peta Indonesia</title>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #0f766e, #0e7490);
+            color: #fff;
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,.2);
+        }
+        header h1 { font-size: 1.4rem; }
+        header p { font-size: .85rem; opacity: .85; }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-left: 18px;
+            font-size: .95rem;
+            padding-bottom: 3px;
+            border-bottom: 2px solid transparent;
+        }
+        nav a:hover, nav a.active { border-bottom-color: #fff; }
+
+        /* Hero */
+        .hero {
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255,255,255,.12), transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(255,255,255,.10), transparent 40%),
+                linear-gradient(135deg, #115e59, #0e7490 60%, #155e75);
+            color: #fff;
+            text-align: center;
+            padding: 70px 24px 80px;
+        }
+        .hero .emoji { font-size: 3.2rem; margin-bottom: 12px; }
+        .hero h2 { font-size: 2.2rem; margin-bottom: 12px; }
+        .hero p {
+            max-width: 620px;
+            margin: 0 auto 28px;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            opacity: .92;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 26px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: .98rem;
+            font-weight: 600;
+            transition: all .15s;
+        }
+        .btn-utama { background: #fff; color: #0f766e; }
+        .btn-utama:hover { background: #ccfbf1; }
+        .btn-garis {
+            border: 2px solid #fff;
+            color: #fff;
+            margin-left: 10px;
+        }
+        .btn-garis:hover { background: rgba(255,255,255,.15); }
+
+        /* Konten */
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 1050px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        section { margin-top: 40px; }
+        section > h3 {
+            font-size: 1.3rem;
+            margin-bottom: 4px;
+        }
+        section > .sub {
+            color: #64748b;
+            font-size: .9rem;
+            margin-bottom: 18px;
+        }
+
+        /* Kartu menu */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+            margin-top: -40px; /* menumpuk sedikit di atas hero */
+            position: relative;
+        }
+        .kartu-menu {
+            background: #fff;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 4px 14px rgba(0,0,0,.1);
+            text-decoration: none;
+            color: inherit;
+            border: 1px solid transparent;
+            transition: all .18s;
+        }
+        .kartu-menu:hover {
+            transform: translateY(-4px);
+            border-color: #0f766e;
+            box-shadow: 0 8px 20px rgba(15,118,110,.2);
+        }
+        .kartu-menu .ikon { font-size: 2rem; margin-bottom: 8px; }
+        .kartu-menu h4 { font-size: 1.1rem; margin-bottom: 6px; }
+        .kartu-menu p { font-size: .88rem; color: #64748b; line-height: 1.5; }
+        .kartu-menu .lanjut {
+            display: inline-block;
+            margin-top: 12px;
+            font-size: .88rem;
+            color: #0f766e;
+            font-weight: 600;
+        }
+
+        /* Fitur */
+        .fitur-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+        .fitur {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.08);
+        }
+        .fitur .ikon { font-size: 1.5rem; margin-bottom: 6px; }
+        .fitur strong { display: block; font-size: .95rem; margin-bottom: 4px; }
+        .fitur span { font-size: .82rem; color: #64748b; line-height: 1.5; }
+
+        /* Tentang */
+        .tentang {
+            background: #fff;
+            border-radius: 10px;
+            padding: 22px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.08);
+            line-height: 1.7;
+            font-size: .93rem;
+            color: #334155;
+        }
+        .teknologi { margin-top: 14px; }
+        .tag {
+            display: inline-block;
+            background: #ccfbf1;
+            color: #0f766e;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: .8rem;
+            font-weight: 600;
+            margin: 0 6px 6px 0;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 14px;
+            font-size: .82rem;
+            color: #64748b;
+            background: #e2e8f0;
+            margin-top: 50px;
+        }
+
+        @media (max-width: 800px) {
+            header { flex-direction: column; align-items: flex-start; gap: 8px; }
+            nav a { margin: 0 14px 0 0; }
+            .hero { padding: 50px 18px 70px; }
+            .hero h2 { font-size: 1.7rem; }
+            .btn-garis { margin: 10px 0 0 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>🗺️ WebGIS Peta Indonesia</h1>
+            <p>Praktikum Sistem Informasi Geografis</p>
+        </div>
+        <nav>
+            <a href="/" class="active">Beranda</a>
+            <a href="/petasatu/">Peta Satu</a>
+            <a href="/petadua/">Peta Dua</a>
+        </nav>
+    </header>
+
+    <div class="hero">
+        <div class="emoji">🌏</div>
+        <h2>Selamat Datang di WebGIS Indonesia</h2>
+        <p>
+            Aplikasi pemetaan interaktif berbasis web untuk menjelajahi lokasi,
+            menampilkan objek geometri, dan memahami dasar-dasar Sistem Informasi Geografis.
+        </p>
+        <a href="/petasatu/" class="btn btn-utama">Mulai Jelajahi Peta</a>
+        <a href="#tentang" class="btn btn-garis">Tentang Aplikasi</a>
+    </div>
+
+    <main>
+        <!-- Menu halaman -->
+        <div class="menu-grid">
+            <a href="/petasatu/" class="kartu-menu">
+                <div class="ikon">📍</div>
+                <h4>Peta Satu</h4>
+                <p>Peta Indonesia dengan penanda kota besar, daftar lokasi, dan pilihan layer peta jalan atau citra satelit.</p>
+                <span class="lanjut">Buka peta →</span>
+            </a>
+
+            <a href="/petadua/" class="kartu-menu">
+                <div class="ikon">🔷</div>
+                <h4>Peta Dua</h4>
+                <p>Eksplorasi objek geometri: marker, lingkaran, poligon, dan popup, lengkap dengan kontrol layer.</p>
+                <span class="lanjut">Buka peta →</span>
+            </a>
+        </div>
+
+        <!-- Fitur -->
+        <section>
+            <h3>Fitur Utama</h3>
+            <p class="sub">Apa saja yang bisa kamu lakukan di aplikasi ini</p>
+
+            <div class="fitur-grid">
+                <div class="fitur">
+                    <div class="ikon">🧭</div>
+                    <strong>Navigasi Interaktif</strong>
+                    <span>Geser, zoom, dan terbang langsung ke lokasi yang dipilih.</span>
+                </div>
+                <div class="fitur">
+                    <div class="ikon">🛰️</div>
+                    <strong>Banyak Layer Dasar</strong>
+                    <span>Pindah antara peta jalan OpenStreetMap dan citra satelit.</span>
+                </div>
+                <div class="fitur">
+                    <div class="ikon">📐</div>
+                    <strong>Objek Geometri</strong>
+                    <span>Titik, lingkaran, dan poligon dengan popup informasi.</span>
+                </div>
+                <div class="fitur">
+                    <div class="ikon">📌</div>
+                    <strong>Info Koordinat</strong>
+                    <span>Lihat koordinat kursor dan titik yang diklik secara langsung.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tentang -->
+        <section id="tentang">
+            <h3>Tentang Aplikasi</h3>
+            <p class="sub">Dibuat untuk keperluan praktikum</p>
+
+            <div class="tentang">
+                <p>
+                    WebGIS ini dikembangkan sebagai bagian dari praktikum mata kuliah
+                    Sistem Informasi Geografis (SIG). Tujuannya adalah mempelajari cara
+                    membangun aplikasi peta digital di web, mulai dari menampilkan peta dasar,
+                    menambahkan penanda lokasi, hingga menggambar objek spasial.
+                </p>
+                <div class="teknologi">
+                    <span class="tag">Django</span>
+                    <span class="tag">Python</span>
+                    <span class="tag">Leaflet.js</span>
+                    <span class="tag">OpenStreetMap</span>
+                    <span class="tag">HTML &amp; CSS</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        &copy; 2026 WebGIS UMKM &middot; Dibuat dengan Django &amp; Leaflet
+    </footer>
+
+</body>
+</html>
